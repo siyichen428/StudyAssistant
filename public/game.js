@@ -144,26 +144,25 @@ class StudyScene extends Phaser.Scene {
     $('score').textContent = '0'; $('run-label').textContent = `Run ${runNumber} · 3D study obby`; $('shop-message').textContent = 'Collect coins to buy colors and decorations.'; updateShop(); this.startTime = this.time.now;
   }
   makeLayout() {
-    const platforms = [{ x: 0, y: 465, w: 220, spikes: false, crate: false, obstacle: null }];
+    const platforms = [{ x: 0, y: 465, w: 280, spikes: false, crate: false, obstacle: null }];
     for (let i = 1; i < CONFIG.levelPlatforms; i += 1) {
       const previous = platforms[i - 1]; const gap = this.random.between(CONFIG.platformGapMin, CONFIG.platformGapMax);
       const x = previous.x + previous.w + gap; const y = Phaser.Math.Clamp(previous.y + this.random.between(-42, 42), 320, 465);
       const spikes = i > 2 && this.random.frac() > 0.64; const obstacle = !spikes && i > 4 && this.random.frac() > 0.72 ? 'orb' : null;
-      platforms.push({ x, y, w: this.random.between(135, 185), spikes, obstacle, crate: i > 1 && i % 3 === 0 && !obstacle });
+      platforms.push({ x, y, w: this.random.between(175, 235), spikes, obstacle, crate: i > 1 && i % 3 === 0 && !obstacle });
     }
     const last = platforms[platforms.length - 1]; return { platforms, worldWidth: last.x + last.w + 260 };
   }
   drawBackdrop() {
     const graphics = this.add.graphics(); graphics.fillStyle(0x8ed4f5, 1); graphics.fillRect(0, 0, this.worldWidth, CONFIG.height); graphics.fillStyle(0x6bb9df, 1); graphics.fillRect(0, 260, this.worldWidth, CONFIG.height - 260); graphics.fillStyle(0x4d91bb, .7); graphics.fillTriangle(0, 330, 220, 205, 470, 330); graphics.fillTriangle(330, 330, 620, 185, 920, 330); graphics.fillTriangle(780, 330, 1080, 215, 1400, 330); graphics.fillStyle(0xff694f, 1); graphics.fillRect(0, 495, this.worldWidth, 80); graphics.fillStyle(0xffc34d, .7); for (let x = 20; x < this.worldWidth; x += 90) graphics.fillCircle(x, 515 + (x % 3) * 5, 7);
     const sun = this.add.graphics().setScrollFactor(.35); sun.fillStyle(0xfff2a6, .22); sun.fillCircle(115, 88, 62); sun.fillStyle(0xffdf67, 1); sun.fillCircle(115, 88, 40); sun.lineStyle(5, 0xfff4b0, .8); for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) sun.lineBetween(115 + Math.cos(angle) * 50, 88 + Math.sin(angle) * 50, 115 + Math.cos(angle) * 68, 88 + Math.sin(angle) * 68);
-    graphics.lineStyle(2, 0xb5e8ff, .28); const horizon = 260; for (let x = 0; x < this.worldWidth; x += 110) graphics.lineBetween(x, horizon, x + 110, CONFIG.height); for (let y = horizon; y < CONFIG.height; y += 38) graphics.lineBetween(0, y, this.worldWidth, y);
     if (unlockedDecorations.has('clouds')) this.addShopDecoration('clouds'); if (unlockedDecorations.has('lanterns')) this.addShopDecoration('lanterns'); if (unlockedDecorations.has('neon-ridges')) this.addShopDecoration('neon-ridges');
     this.add.text(22, 24, '3D study obby · collect coins and shop upgrades', { fontFamily: 'Arial', fontSize: '18px', color: '#dce2ff' }).setScrollFactor(0);
   }
   makePlatform(platform, index) {
     const shadow = this.add.rectangle(platform.x + platform.w / 2 + 10, platform.y + 22, platform.w, 20, 0x080d28, .6); const top = this.add.rectangle(platform.x + platform.w / 2, platform.y, platform.w, 22, 0x91e6c7); this.physics.add.existing(top, true); this.platforms.push(top);
     const face = this.add.graphics(); face.fillStyle(0x4b6b8a, 1); face.fillPoints([{ x: platform.x, y: platform.y + 11 }, { x: platform.x + platform.w, y: platform.y + 11 }, { x: platform.x + platform.w - 18, y: platform.y + 38 }, { x: platform.x + 18, y: platform.y + 38 }], true); face.lineStyle(2, 0x91e6c7, .8); face.strokePoints([{ x: platform.x, y: platform.y + 11 }, { x: platform.x + platform.w, y: platform.y + 11 }, { x: platform.x + platform.w - 18, y: platform.y + 38 }, { x: platform.x + 18, y: platform.y + 38 }, { x: platform.x, y: platform.y + 11 }], true);
-    if (platform.spikes) { for (let spikeIndex = 0; spikeIndex < 3; spikeIndex += 1) { const spikeX = platform.x + platform.w * .58 + spikeIndex * 18; const spikes = this.add.triangle(spikeX, platform.y - 22, 0, 22, 18, 0, 36, 22, 0xff6b88); this.physics.add.existing(spikes, true); this.hazards.push(spikes); } }
+    if (platform.spikes) { for (let spikeIndex = 0; spikeIndex < 3; spikeIndex += 1) { const spikeX = platform.x + platform.w * .62 + spikeIndex * 24; const spikes = this.add.triangle(spikeX, platform.y - 15, -12, 15, 0, -15, 12, 15, 0xff6b88); this.physics.add.existing(spikes, true); this.hazards.push(spikes); } }
     if (platform.obstacle === 'orb') { const orb = this.add.circle(platform.x + platform.w * .48, platform.y - 24, 14, 0xb66dff); this.physics.add.existing(orb, true); this.hazards.push(orb); }
     if (index > 0 && index % 3 === 0) { const below = this.add.triangle(platform.x - 18, platform.y + 75, 0, 34, 20, 0, 40, 34, 0xff6b88); this.physics.add.existing(below, true); this.hazards.push(below); }
     if (platform.crate) { const crateColor = rollColor(this.random.frac()); const crate = this.add.rectangle(platform.x + platform.w * .28, platform.y - 38, 24, 24, Phaser.Display.Color.HexStringToColor(crateColor.color).color); this.physics.add.existing(crate, true); crate.crateColor = crateColor.color; crate.crateRarity = crateColor.rarity; crate.isCrate = true; this.pickups.push(crate); }
