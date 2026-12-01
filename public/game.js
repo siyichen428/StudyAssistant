@@ -99,7 +99,7 @@ function showStudyActivity() { $('activity-answer').innerHTML = renderAssistantH
 async function requestAI(action) {
   if (aiRequestInFlight) return;
   const message = $('student-input').value.trim();
-  if (!message && action !== 'worksheet') { $('ai-error').textContent = 'Add a small piece of work first.'; return; }
+  if (!message) { $('ai-error').textContent = 'Type a question or a small piece of work first.'; return; }
   if (message.length > CONFIG.maxInputLength) { $('ai-error').textContent = 'Please make your input shorter.'; return; }
   aiRequestInFlight = true; lastAIAction = action; $('retry-answer').disabled = true; setActionButtonsDisabled(true); $('ai-error').textContent = ''; showScreen('thinking');
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 55000);

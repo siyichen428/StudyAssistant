@@ -11,7 +11,7 @@ module.exports = async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const message = String(body.message || '').trim();
-    const action = body.action === 'worksheet' ? 'worksheet' : body.action === 'steps' ? 'steps' : body.action === 'check' ? 'check' : 'proofread';
+    const action = body.action === 'worksheet' ? 'worksheet' : body.action === 'answer' ? 'answer' : body.action === 'steps' ? 'steps' : body.action === 'check' ? 'check' : 'proofread';
     const subject = String(body.subject || 'Other').slice(0, 40);
     const grade = Math.min(12, Math.max(1, Number(body.grade) || 6));
     const gradeExample = String(body.gradeExample || '').slice(0, 160);
