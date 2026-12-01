@@ -13,9 +13,11 @@ module.exports = async function handler(req, res) {
     const message = String(body.message || '').trim();
     const action = body.action === 'worksheet' ? 'worksheet' : body.action === 'steps' ? 'steps' : body.action === 'check' ? 'check' : 'proofread';
     const subject = String(body.subject || 'Other').slice(0, 40);
+    const grade = Math.min(12, Math.max(1, Number(body.grade) || 6));
+    const gradeExample = String(body.gradeExample || '').slice(0, 160);
     if (!message && action !== 'worksheet' && action !== 'steps') return res.status(400).json({ error: 'Add a small piece of work to proofread first.' });
     if (message.length > 5000) return res.status(400).json({ error: 'Please keep the student input under 5,000 characters.' });
-    return res.status(200).json({ answer: await askAI({ message, action, subject, brief, model, online: true }) });
+    return res.status(200).json({ answer: await askAI({ message, action, subject, grade, gradeExample, brief, model, online: true }) });
   } catch (error) {
     return res.status(500).json({ error: 'The AI could not answer. Please check the server settings and internet connection.' });
   }

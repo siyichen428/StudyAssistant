@@ -12,7 +12,7 @@
       <p class="eyebrow">StudyAssistant · Version 1</p>
       <h1>Learn a little. Play a little.</h1>
       <p class="lead">Pick a subject, play an AI-made worksheet challenge, then earn coins in a different 3D-style obby every run.</p>
-      <div class="safety">For your safety, do not include your name, location, school, grade, or other personal information.</div>
+      <div class="safety">For your safety, do not include your name, location, school, or other personal information.</div>
       <div class="work-heading"><label for="student-input">What are you working on?</label><button id="start-avatar-button" class="avatar-button" aria-label="Choose character color"><span id="start-avatar-face"></span></button></div>
       <div class="start-character-tools"><button id="start-color-toggle" class="tiny" type="button">Choose character color</button><div id="start-color-picker" class="color-picker hidden"></div><div id="start-color-inventory" class="color-inventory"></div></div>
       <label for="subject">Subject</label>
@@ -24,6 +24,16 @@
         <option>Reading</option>
         <option>Other</option>
       </select>
+      <div class="grade-picker">
+        <label for="grade-level">Grade level</label>
+        <select id="grade-level" aria-describedby="grade-example">
+          <option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option>
+          <option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6" selected>Grade 6</option>
+          <option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option>
+          <option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option>
+        </select>
+        <p id="grade-example" class="grade-example" aria-live="polite"></p>
+      </div>
       <textarea id="student-input" maxlength="5000" spellcheck="false" autocomplete="off" placeholder="Paste a small piece of work or ask a study question..."></textarea>
       <div class="choice-row">
         <button class="primary action-button" data-action="proofread">Proofread my work</button>

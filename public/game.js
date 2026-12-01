@@ -34,6 +34,14 @@ const DECORATIONS = ['clouds', 'lanterns', 'neon-ridges'];
 const PLAYER_STATE_KEY = 'studyassistant-player-state-v1';
 let game;
 let currentAnswer = '';
+let selectedGrade = 6;
+const GRADE_EXAMPLES = {
+  1: 'Example: What is 3 + 4?', 2: 'Example: What is 12 - 5?', 3: 'Example: What is 6 × 4?',
+  4: 'Example: What is 3/4 + 1/4?', 5: 'Example: What is 25% of 40?', 6: 'Example: Solve 3x + 2 = 14.',
+  7: 'Example: What is the slope between (1, 2) and (3, 6)?', 8: 'Example: Solve x² - 5x + 6 = 0.',
+  9: 'Example: How does an author develop a theme?', 10: 'Example: What caused a major historical turning point?',
+  11: 'Example: How does cellular respiration transfer energy?', 12: 'Example: How would you evaluate this argument with evidence?'
+};
 let colorInventory = {};
 let unlockedColors = new Set();
 let selectedColor = '#ffffff';
@@ -95,7 +103,7 @@ async function requestAI(action) {
   if (message.length > CONFIG.maxInputLength) { $('ai-error').textContent = 'Please make your input shorter.'; return; }
   aiRequestInFlight = true; lastAIAction = action; $('retry-answer').disabled = true; setActionButtonsDisabled(true); $('ai-error').textContent = ''; showScreen('thinking');
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 55000);
-  try { const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, subject: $('subject').value, message }), signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error); currentAnswer = data.answer; showStudyActivity(); }
+  try { const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }), signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error); currentAnswer = data.answer; showStudyActivity(); }
   catch (error) { friendlyError(error); }
   finally { clearTimeout(timeout); aiRequestInFlight = false; setActionButtonsDisabled(false); }
 }
@@ -108,7 +116,7 @@ async function requestStepHelp() {
   button.disabled = true;
   button.textContent = 'Preparing step-by-step help…';
   try {
-    const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'steps', subject: $('subject').value, message }) });
+    const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'steps', subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     $('step-help-answer').innerHTML = renderAssistantHTML(data.answer);
@@ -169,6 +177,8 @@ function startGame() { runNumber += 1; if (game) game.destroy(true); showScreen(
 function attachTouch() { document.querySelectorAll('[data-control]').forEach((button) => { const control = button.dataset.control; const set = (value) => { const scene = game?.scene?.getScene('StudyScene'); if (scene) scene[`touch${control[0].toUpperCase()}${control.slice(1)}`] = value; }; button.addEventListener('pointerdown', (event) => { event.preventDefault(); set(true); }); button.addEventListener('pointerup', () => set(false)); button.addEventListener('pointercancel', () => set(false)); button.addEventListener('pointerleave', () => set(false)); }); }
 
 document.querySelectorAll('.action-button').forEach((button) => button.addEventListener('click', () => requestAI(button.dataset.action)));
+$('grade-level').addEventListener('change', () => { selectedGrade = Number($('grade-level').value); $('grade-example').textContent = `${GRADE_EXAMPLES[selectedGrade]} StudyAssistant will match the difficulty to Grade ${selectedGrade}.`; });
+$('grade-example').textContent = `${GRADE_EXAMPLES[selectedGrade]} StudyAssistant will match the difficulty to Grade ${selectedGrade}.`;
 $('student-work').addEventListener('input', () => { $('complete-activity').disabled = !$('student-work').value.trim(); });
 $('step-help').addEventListener('click', requestStepHelp);
 $('retry-answer').addEventListener('click', retryAnswer);
@@ -179,7 +189,7 @@ async function submitStudentAttempt() {
   button.disabled = true; button.textContent = 'Checking your attempt…'; $('attempt-feedback').classList.add('hidden');
   const message = `Question or activity:\n${$('student-input').value.trim() || 'the practice activity'}\n\nStudyAssistant response:\n${currentAnswer}\n\nStudent attempt:\n${attempt}`;
   try {
-    const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', subject: $('subject').value, message }) });
+    const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     if (/^\s*CORRECT\b/i.test(data.answer)) { $('ai-answer').innerHTML = renderAssistantHTML(currentAnswer); renderMath(); startGame(); return; }
