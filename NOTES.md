@@ -40,6 +40,7 @@ Then open http://localhost:3000 in a browser.
 - Added a Grade 1–12 selector with a grade-matched example question; the selected grade is sent to every AI worksheet, help, proofread, and checking request.
 - Strengthened grade matching with grade-band guidance and a required grade-specific worksheet heading.
 - Changed the worksheet quest to require two different, grade-level questions before the obby unlocks; the selected grade is treated as the minimum difficulty.
+- Strengthened AI correctness and safety checks: worksheet questions are privately verified, answer checks are independently reasoned, and the API no longer uses web search or guesses missing facts.
 
 ## Put it online with Vercel
 
