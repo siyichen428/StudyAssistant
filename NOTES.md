@@ -39,6 +39,7 @@ Then open http://localhost:3000 in a browser.
 - Added a plain-text math fallback so raw display delimiters and fraction commands stay readable even if the math renderer is unavailable.
 - Added a Grade 1–12 selector with a grade-matched example question; the selected grade is sent to every AI worksheet, help, proofread, and checking request.
 - Strengthened grade matching with grade-band guidance and a required grade-specific worksheet heading.
+- Changed the worksheet quest to require two different, grade-level questions before the obby unlocks; the selected grade is treated as the minimum difficulty.
 
 ## Put it online with Vercel
 
