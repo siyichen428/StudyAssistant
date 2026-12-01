@@ -12,7 +12,6 @@ const CONFIG = {
   coinValue: 1, // Coins earned per coin pickup.
   crateValue: 3, // Coins earned per color crate.
   maxInputLength: 5000, // Safety limit for student writing.
-  requiredWorksheets: 2, // Different questions required before the obby unlocks.
 };
 
 const $ = (id) => document.getElementById(id);
@@ -35,8 +34,6 @@ const DECORATIONS = ['clouds', 'lanterns', 'neon-ridges'];
 const PLAYER_STATE_KEY = 'studyassistant-player-state-v1';
 let game;
 let currentAnswer = '';
-let completedWorksheets = 0;
-let worksheetRound = 0;
 let selectedGrade = 6;
 const GRADE_EXAMPLES = {
   1: 'Example: What is 3 + 4?', 2: 'Example: What is 12 - 5?', 3: 'Example: What is 6 × 4?',
@@ -98,23 +95,20 @@ function updateShop() {
 function spendCoins(cost) { const scene = currentScene(); if (!scene || scene.coins < cost) return false; scene.coins -= cost; $('score').textContent = scene.coins; updateShop(); return true; }
 function buyColorPack() { if (!spendCoins(5)) { $('shop-message').textContent = 'Collect 5 coins first.'; return; } const item = rollColor(); grantColor(item.color); selectedColor = item.color; applySelectedColor(); updateColorPicker(); $('shop-message').textContent = `${item.name} received! ${item.rarity} · ${item.weight}% drop factor. Duplicates are kept.`; }
 function buyDecorationPack() { const decoration = DECORATIONS.find((item) => !unlockedDecorations.has(item)); if (!decoration) return; if (!spendCoins(7)) { $('shop-message').textContent = 'Collect 7 coins first.'; return; } unlockedDecorations.add(decoration); currentScene()?.addShopDecoration(decoration); $('shop-message').textContent = `${decoration.replace('-', ' ')} added to your 3D scene!`; }
-function showStudyActivity() { $('activity-answer').innerHTML = renderAssistantHTML(currentAnswer); $('worksheet-progress').textContent = `Worksheet Quest · ${completedWorksheets} of ${CONFIG.requiredWorksheets} completed · Question ${worksheetRound}`; $('retry-answer').disabled = false; $('retry-answer').textContent = 'That answer is incorrect — try again'; $('step-help-panel').classList.add('hidden'); $('step-help-answer').innerHTML = ''; $('step-help').disabled = false; $('step-help').textContent = 'I need step-by-step help'; $('attempt-feedback').classList.add('hidden'); $('attempt-feedback').textContent = ''; $('student-work').value = ''; $('complete-activity').disabled = true; $('complete-activity').textContent = 'Check my attempt'; showScreen('activity'); $('student-work').focus(); renderMath(); }
-async function requestAI(action, mode = 'normal') {
+function showStudyActivity() { $('activity-answer').innerHTML = renderAssistantHTML(currentAnswer); $('retry-answer').disabled = false; $('retry-answer').textContent = 'That answer is incorrect — try again'; $('step-help-panel').classList.add('hidden'); $('step-help-answer').innerHTML = ''; $('step-help').disabled = false; $('step-help').textContent = 'I need step-by-step help'; $('attempt-feedback').classList.add('hidden'); $('attempt-feedback').textContent = ''; $('student-work').value = ''; $('complete-activity').disabled = true; $('complete-activity').textContent = 'Check my attempt'; showScreen('activity'); $('student-work').focus(); renderMath(); }
+async function requestAI(action) {
   if (aiRequestInFlight) return;
   const message = $('student-input').value.trim();
   if (!message && action !== 'worksheet') { $('ai-error').textContent = 'Add a small piece of work first.'; return; }
   if (message.length > CONFIG.maxInputLength) { $('ai-error').textContent = 'Please make your input shorter.'; return; }
-  if (action === 'worksheet' && mode === 'new') { completedWorksheets = 0; worksheetRound = 0; }
-  if (action === 'worksheet' && mode !== 'retry') worksheetRound += 1;
-  const requestMessage = action === 'worksheet' ? `${message || 'Create a starter practice activity.'}\n\nThis is question ${worksheetRound} of ${CONFIG.requiredWorksheets}. Make it a completely different question from any previous question, at or above Grade ${selectedGrade} difficulty, and include one example question for that grade. ${worksheetRound > 1 ? `Do not repeat this previous worksheet:\n${currentAnswer}` : ''}` : message;
   aiRequestInFlight = true; lastAIAction = action; $('retry-answer').disabled = true; setActionButtonsDisabled(true); $('ai-error').textContent = ''; showScreen('thinking');
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 55000);
-  try { const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message: requestMessage }), signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error); currentAnswer = data.answer; showStudyActivity(); }
+  try { const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }), signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error); currentAnswer = data.answer; showStudyActivity(); }
   catch (error) { friendlyError(error); }
   finally { clearTimeout(timeout); aiRequestInFlight = false; setActionButtonsDisabled(false); }
 }
 
-function retryAnswer() { if (aiRequestInFlight) return; $('retry-answer').disabled = true; requestAI(lastAIAction, 'retry'); }
+function retryAnswer() { if (aiRequestInFlight) return; $('retry-answer').disabled = true; requestAI(lastAIAction); }
 
 async function requestStepHelp() {
   const button = $('step-help');
@@ -189,7 +183,7 @@ class StudyScene extends Phaser.Scene {
 function startGame() { runNumber += 1; if (game) game.destroy(true); showScreen('game'); game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game-container', width: CONFIG.width, height: CONFIG.height, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, physics: { default: 'arcade', arcade: { debug: false } }, scene: StudyScene }); }
 function attachTouch() { document.querySelectorAll('[data-control]').forEach((button) => { const control = button.dataset.control; const set = (value) => { const scene = game?.scene?.getScene('StudyScene'); if (scene) scene[`touch${control[0].toUpperCase()}${control.slice(1)}`] = value; }; button.addEventListener('pointerdown', (event) => { event.preventDefault(); set(true); }); button.addEventListener('pointerup', () => set(false)); button.addEventListener('pointercancel', () => set(false)); button.addEventListener('pointerleave', () => set(false)); }); }
 
-document.querySelectorAll('.action-button').forEach((button) => button.addEventListener('click', () => requestAI(button.dataset.action, button.dataset.action === 'worksheet' ? 'new' : 'normal')));
+document.querySelectorAll('.action-button').forEach((button) => button.addEventListener('click', () => requestAI(button.dataset.action)));
 $('grade-level').addEventListener('change', () => { selectedGrade = Number($('grade-level').value); $('grade-example').textContent = `${GRADE_EXAMPLES[selectedGrade]} StudyAssistant will match the difficulty to Grade ${selectedGrade}.`; });
 $('grade-example').textContent = `${GRADE_EXAMPLES[selectedGrade]} StudyAssistant will match the difficulty to Grade ${selectedGrade}.`;
 $('student-work').addEventListener('input', () => { $('complete-activity').disabled = !$('student-work').value.trim(); });
@@ -205,11 +199,7 @@ async function submitStudentAttempt() {
     const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
-    if (/^\s*CORRECT\b/i.test(data.answer)) {
-      completedWorksheets += 1;
-      if (completedWorksheets < CONFIG.requiredWorksheets) { requestAI('worksheet', 'next'); return; }
-      $('ai-answer').innerHTML = renderAssistantHTML(currentAnswer); renderMath(); startGame(); return;
-    }
+    if (/^\s*CORRECT\b/i.test(data.answer)) { $('ai-answer').innerHTML = renderAssistantHTML(currentAnswer); renderMath(); startGame(); return; }
     const explanation = data.answer.replace(/^\s*INCORRECT\s*:\s*/i, '').trim();
     $('attempt-feedback').innerHTML = renderAssistantHTML(`Sorry, try again.\n\n${explanation}`);
     $('attempt-feedback').classList.remove('hidden');
