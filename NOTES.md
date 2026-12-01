@@ -42,6 +42,7 @@ Then open http://localhost:3000 in a browser.
 - The worksheet quest uses one grade-level question before the obby unlocks; the selected grade is treated as the minimum difficulty.
 - Strengthened AI correctness and safety checks: worksheet questions are privately verified, answer checks are independently reasoned, and the API no longer uses web search or guesses missing facts.
 - Changed the main study action to answer the student's textbox question directly; it no longer invents a new question from that textbox.
+- Added a separate Make a worksheet button for students who want AI-generated practice.
 
 ## Put it online with Vercel
 
