@@ -44,6 +44,7 @@ Then open http://localhost:3000 in a browser.
 - Changed the main study action to answer the student's textbox question directly; it no longer invents a new question from that textbox.
 - Added a separate Make a worksheet button for students who want AI-generated practice.
 - Changed the question-help button to give clues and guiding steps instead of the final answer.
+- Added a Get an outline action for essay ideas; it returns planning bullets and evidence prompts instead of writing the essay.
 
 ## Put it online with Vercel
 
