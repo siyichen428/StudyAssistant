@@ -26,6 +26,7 @@ Then open http://localhost:3000 in a browser.
 - Added a 3D-style perspective using beveled platform faces, a white starting character, and a click-to-open picker for colors unlocked from crates.
 - Updated the player to a colored circle with two eyes and a smiling mouth; changing the selected color updates the in-game character.
 - Added a subject selector for Math, History, Writing, Science, Reading, and Other so worksheet and proofreading help can be tailored across subjects.
+- Fixed AI worksheet display so Markdown headings, bold hints, escaped blanks, and line breaks render as readable text.
 - Added an on-demand step-by-step help button that guides students through a problem without simply giving the final answer.
 - Made the obby slightly easier, strengthened its 3D-style perspective, and added a coin shop for color and decoration packs.
 - Added a retry button so students can request a fresh AI answer when the previous answer seems incorrect.
