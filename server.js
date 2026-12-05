@@ -35,7 +35,7 @@ const server = http.createServer(async (req, res) => {
       const gradeExample = String(body.gradeExample || '').slice(0, 160);
       if (!message && action !== 'worksheet' && action !== 'steps') return send(res, 400, { error: 'Add a small piece of work to proofread first.' });
       if (message.length > 5000) return send(res, 400, { error: 'Please keep the student input under 5,000 characters.' });
-      return send(res, 200, { answer: await askAI({ message, action, subject, grade, gradeExample, brief, model }) });
+      return send(res, 200, { answer: await askAI({ message, action, subject, grade, gradeExample, brief, model, online: true }) });
     }
     const requested = req.url === '/' ? '/index.html' : req.url.split('?')[0];
     const publicRoot = path.resolve(path.join(ROOT, 'public'));
