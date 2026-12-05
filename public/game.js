@@ -96,6 +96,7 @@ function spendCoins(cost) { const scene = currentScene(); if (!scene || scene.co
 function buyColorPack() { if (!spendCoins(5)) { $('shop-message').textContent = 'Collect 5 coins first.'; return; } const item = rollColor(); grantColor(item.color); selectedColor = item.color; applySelectedColor(); updateColorPicker(); $('shop-message').textContent = `${item.name} received! ${item.rarity} · ${item.weight}% drop factor. Duplicates are kept.`; }
 function buyDecorationPack() { const decoration = DECORATIONS.find((item) => !unlockedDecorations.has(item)); if (!decoration) return; if (!spendCoins(7)) { $('shop-message').textContent = 'Collect 7 coins first.'; return; } unlockedDecorations.add(decoration); currentScene()?.addShopDecoration(decoration); $('shop-message').textContent = `${decoration.replace('-', ' ')} added to your 3D scene!`; }
 function showStudyActivity() { $('activity-answer').innerHTML = renderAssistantHTML(currentAnswer); $('retry-answer').disabled = false; $('retry-answer').textContent = 'That answer is incorrect — try again'; $('step-help-panel').classList.add('hidden'); $('step-help-answer').innerHTML = ''; $('step-help').disabled = false; $('step-help').textContent = 'I need step-by-step help'; $('attempt-feedback').classList.add('hidden'); $('attempt-feedback').textContent = ''; $('student-work').value = ''; $('complete-activity').disabled = true; $('complete-activity').textContent = 'Check my attempt'; showScreen('activity'); $('student-work').focus(); renderMath(); }
+function showOutlineResult() { $('outline-answer').innerHTML = renderAssistantHTML(currentAnswer); $('outline-result').classList.remove('hidden'); renderMath(); $('outline-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 async function requestAI(action) {
   if (aiRequestInFlight) return;
   const message = $('student-input').value.trim();
@@ -103,7 +104,7 @@ async function requestAI(action) {
   if (message.length > CONFIG.maxInputLength) { $('ai-error').textContent = 'Please make your input shorter.'; return; }
   aiRequestInFlight = true; lastAIAction = action; $('retry-answer').disabled = true; setActionButtonsDisabled(true); $('ai-error').textContent = ''; showScreen('thinking');
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 55000);
-  try { const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }), signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error); currentAnswer = data.answer; showStudyActivity(); }
+  try { const response = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, subject: $('subject').value, grade: selectedGrade, gradeExample: GRADE_EXAMPLES[selectedGrade], message }), signal: controller.signal }); const data = await response.json(); if (!response.ok) throw new Error(data.error); currentAnswer = data.answer; if (action === 'outline') showOutlineResult(); else showStudyActivity(); }
   catch (error) { friendlyError(error); }
   finally { clearTimeout(timeout); aiRequestInFlight = false; setActionButtonsDisabled(false); }
 }
